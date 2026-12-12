@@ -129,7 +129,19 @@ Os demais 21 endpoints da API mantiveram `0.00%` de erro e média abaixo de `31 
 
 ---
 
-## 4. Saída dos Thresholds no Terminal do k6
+## 4. Prints do Web Dashboard (Evidência Visual)
+
+### Visão Geral e Curvas de Carga / Degradação
+
+![Visão geral do Web Dashboard do k6](./prints/dashboard-overview.png)
+
+### Tabela de Resumo Global (`Summary`)
+
+![Resumo de métricas no Web Dashboard do k6](./prints/dashboard-summary.png)
+
+---
+
+## 5. Saída dos Thresholds no Terminal do k6
 
 ```text
   █ THRESHOLDS
