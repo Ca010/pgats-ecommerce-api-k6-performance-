@@ -1,35 +1,35 @@
-import http from 'k6/http';
 import { check } from 'k6';
-import { ENV } from '../config/env.js';
-import { jsonParams, recordSloObservations, safeJson } from '../utils/helpers.js';
+import { enviarRequisicao } from '../utils/helpers.js';
 
-export function getCategories() {
-  const res = http.get(
-    `${ENV.BASE_URL}/categories`,
-    jsonParams(null, { endpoint: 'get_categories' })
-  );
-
-  recordSloObservations(res);
-  const body = safeJson(res);
+export function listarCategorias() {
+  const { res, body } = enviarRequisicao('GET', '/categories', null, null, 'get_categories');
 
   check(res, {
     'GET /categories retornou 200': (r) => r.status === 200,
     'GET /categories retornou lista': () => Boolean(body && Array.isArray(body.items)),
   });
 
-  return { res, categories: body?.items || [] };
+  return body?.items || [];
 }
 
-export function getCategoryById(categoryId) {
-  const res = http.get(
-    `${ENV.BASE_URL}/categories/${categoryId}`,
-    jsonParams(null, { endpoint: 'get_category_detail' })
-  );
+export function criarCategoria(token, categoria) {
+  const { res, body } = enviarRequisicao('POST', '/categories', categoria, token, 'post_categories');
 
-  recordSloObservations(res);
   check(res, {
-    'GET /categories/:id retornou 200': (r) => r.status === 200,
+    'POST /categories retornou 201': (r) => r.status === 201,
+    'POST /categories retornou id': () => Boolean(body && body.id),
   });
 
-  return res;
+  return body;
+}
+
+export function consultarCategoriaPorId(id) {
+  const { res, body } = enviarRequisicao('GET', `/categories/${id}`, null, null, 'get_category_detail');
+
+  check(res, {
+    'GET /categories/:id retornou 200': (r) => r.status === 200,
+    'GET /categories/:id retornou categoria': () => Boolean(body && body.id === id),
+  });
+
+  return body;
 }

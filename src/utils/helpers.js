@@ -1,47 +1,37 @@
+import http from 'k6/http';
 import { sleep } from 'k6';
 import { ENV } from '../config/env.js';
-import { customMetrics } from '../metrics/customMetrics.js';
+import { metricasCustomizadas } from '../metrics/customMetrics.js';
 
-/**
- * Builds standard JSON request params, optionally with Bearer JWT and k6 tags.
- */
-export function jsonParams(token = null, tags = {}) {
-  const headers = {
-    'Content-Type': 'application/json',
-  };
+export function enviarRequisicao(method, path, payload = null, token = null, endpointTag = '') {
+  const headers = { 'Content-Type': 'application/json' };
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
-  return { headers, tags };
-}
 
-/**
- * Simulates realistic User Think Time using randomized sleep between min and max seconds.
- */
-export function thinkTime(min = ENV.THINK_TIME_MIN, max = ENV.THINK_TIME_MAX) {
-  const duration = min + Math.random() * (max - min);
-  sleep(duration);
-}
+  const bodyEnvio = payload !== null ? JSON.stringify(payload) : null;
+  const params = {
+    headers,
+    tags: endpointTag ? { endpoint: endpointTag } : {},
+  };
 
-/**
- * Records global application error rate (HTTP 5xx or network failures) and SLO latency breach.
- */
-export function recordSloObservations(response) {
-  const isServerError = response.status === 0 || response.status >= 500;
-  customMetrics.applicationErrorRate.add(isServerError ? 1 : 0);
-  if (isServerError) {
-    customMetrics.server5xxErrorsTotal.add(1);
-  }
-  customMetrics.sloLatencyBreachRate.add(response.timings.duration > ENV.SLO_AVG_MS ? 1 : 0);
-}
+  const res = http.request(method, `${ENV.BASE_URL}${path}`, bodyEnvio, params);
 
-/**
- * Safely parses JSON response body without throwing on non-JSON error payloads.
- */
-export function safeJson(response) {
+  // Contabiliza apenas falhas da aplicação (5xx ou erro de conexão)
+  const erroServidor = res.status === 0 || res.status >= 500;
+  metricasCustomizadas.taxaErroAplicacao.add(erroServidor ? 1 : 0);
+
+  let body = null;
   try {
-    return response.json();
+    body = res.json();
   } catch (_) {
-    return null;
+    body = null;
   }
+
+  return { res, body };
+}
+
+export function thinkTime(minSegundos = 0.5, maxSegundos = 1.5) {
+  const tempo = minSegundos + Math.random() * (maxSegundos - minSegundos);
+  sleep(tempo);
 }
